@@ -1,0 +1,45 @@
+# Dados gerados / entradas e saídas grandes
+*.csv
+*.tsv
+
+# Binários e artefatos de compilação
+*.o
+*.obj
+*.out
+*.a
+*.so
+*.exe
+gerar
+ordenador
+mergesort_omp
+radix_seq
+radix_omp
+sudoku_omp_simples
+
+# Locks e temporários de editor/planilha
+.~lock.*
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Chaves/credenciais locais (não versionar)
+key
+key.pub
+keys
+keys.pub
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Arquivos locais acidentais
+10.30.0.1
+ruti@10.30.0.1
+
+# Pastas locais de dados/saída/scratch
+dados/
+saidas/
+scratch/

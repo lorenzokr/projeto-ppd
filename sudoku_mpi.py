@@ -8,7 +8,7 @@ from mpi4py import MPI
 # ==========================================
 # CONFIGURAÇÃO: Quantidade de Sudokus
 # ==========================================
-NUM_SUDOKUS = 10000  # Número total de sudokus para resolver
+NUM_SUDOKUS = 1000  # Número total de sudokus para resolver
 
 
 # 1. Função de Backtracking para resolver o Sudoku
@@ -40,7 +40,7 @@ def resolver_sudoku(tabuleiro):
 def obter_linhas_sudoku():
     zip_path = os.path.expanduser("~/Downloads/sudoku.zip")
     extract_dir = os.path.expanduser("~/Downloads")
-    csv_path = os.path.join(extract_dir, "sudoku.csv")
+    csv_path = os.path.join(extract_dir, "dados/sudoku.csv")
 
     url = "https://www.kaggle.com/api/v1/datasets/download/bryanpark/sudoku"
     command = ["curl", "-L", "-o", zip_path, url]
@@ -71,7 +71,8 @@ size = comm.Get_size()
 
 quizzes_divididos = None
 solutions_divididas = None
-
+ 
+print("teste")
 # Apenas o processo principal (Rank 0) carrega os dados e prepara a divisão
 if rank == 0:
     print("\n" + "=" * 50)

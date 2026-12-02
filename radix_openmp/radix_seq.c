@@ -158,7 +158,7 @@ int criar_vetores(const char *nome_arquivo,
                 errno == ERANGE ||
                 valor < 0 || valor > INT_MAX) {
                 fprintf(stderr,
-                        "Valor invalido no arquivo dados.csv.\n");
+                        "Valor invalido no arquivo %s.\n", nome_arquivo");
 
                 free(linha);
                 fclose(arquivo);
@@ -231,11 +231,11 @@ int criar_vetores(const char *nome_arquivo,
     return 0;
 }
 
-int main(void) {
+int main(int argc, char *argv[]) {
     Vetor *vetores = NULL;
     size_t quantidade = 0;
 
-    if (criar_vetores("dados.csv",
+    if (criar_vetores(argc > 1 ? argv[1] : "../dados/dados.csv",
                       &vetores,
                       &quantidade) != 0) {
         return 1;

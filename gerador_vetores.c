@@ -24,9 +24,9 @@ int main(int argc, char *argv[]) {
     }
     n = (int)quantidade;
     // Abre o arquivo em modo append (adicionar ao final)
-    arquivo = fopen("dados.csv", "a");
+    arquivo = fopen("dados/dados.csv", "a");
     if (arquivo == NULL) {
-        perror("Erro ao abrir dados.csv");
+        perror("Erro ao abrir dados/dados.csv");
         return 1;
     }
     // Inicializa o gerador de numeros aleatorios
@@ -48,7 +48,7 @@ int main(int argc, char *argv[]) {
         fprintf(arquivo, "\n");
     }
     fclose(arquivo);
-    printf("Concluido! %d vetores adicionados a dados.csv.\n", n);
+    printf("Concluido! %d vetores adicionados a dados/dados.csv.\n", n);
     return 0;
 }
 

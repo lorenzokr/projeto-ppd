@@ -4,10 +4,11 @@
 # Configuracoes
 REPETICOES=${1:-10}
 QUANTIDADE=${2:-1000000}
-ENTRADA=${3:-sudoku.csv}
+ENTRADA=${3:-dados/sudoku.csv}
 EXECUTAVEL=${4:-./sudoku_omp_simples}
 
-RESULTADOS="resultados_benchmark.csv"
+mkdir -p saidas
+RESULTADOS="saidas/resultados_benchmark.csv"
 
 echo "threads,repeticao,tempo" > "$RESULTADOS"
 
@@ -87,5 +88,5 @@ for t in (1, 2, 4):
 
 print("\nSpeedup = tempo medio de 1 thread / tempo medio atual")
 print("Eficiencia = speedup / numero de threads * 100")
-print("\nTempos individuais salvos em resultados_benchmark.csv")
+print("\nTempos individuais salvos em saidas/resultados_benchmark.csv")
 PY

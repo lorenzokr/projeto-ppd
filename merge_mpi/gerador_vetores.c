@@ -13,9 +13,9 @@ int main(int argc, char *argv[]) {
         printf("Erro: informe uma quantidade de linhas positiva.\n");
         return 1;
     }
-    FILE *arquivo = fopen("dados.csv", "w");
+    FILE *arquivo = fopen("../dados/dados.csv", "w");
     if (arquivo == NULL) {
-        perror("Erro ao criar dados.csv");
+        perror("Erro ao criar ../dados/dados.csv");
         return 1;
     }
     srand((unsigned int) time(NULL));
@@ -31,7 +31,7 @@ int main(int argc, char *argv[]) {
         fprintf(arquivo, "\n");
     }
     fclose(arquivo);
-    printf("Arquivo dados.csv criado com %d linhas.\n", quantidade_linhas);
+    printf("Arquivo ../dados/dados.csv criado com %d linhas.\n", quantidade_linhas);
     return 0;
 }
 

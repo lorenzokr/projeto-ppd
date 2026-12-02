@@ -436,7 +436,7 @@ int main(int argc, char **argv)
 {
     if (argc != 5) {
         fprintf(stderr,
-                "Uso: %s entrada.csv saida.csv quantidade_sudokus threads\n",
+                "Uso: %s <entrada.csv> <saida.csv> <quantidade_sudokus> <threads>\n",
                 argv[0]);
         return EXIT_FAILURE;
     }

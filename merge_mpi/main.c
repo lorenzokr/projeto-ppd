@@ -231,7 +231,7 @@ int main(int argc, char **argv) {
 
     if (argc != 3) {
         if (rank == 0) {
-            fprintf(stderr, "Uso: %s entrada.csv saida.csv\n", argv[0]);
+            fprintf(stderr, "Uso: %s <entrada.csv> <saida.csv>\n", argv[0]);
         }
         MPI_Finalize();
         return EXIT_FAILURE;

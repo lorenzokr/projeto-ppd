@@ -7,7 +7,7 @@ from mpi4py import MPI
 # ==========================================
 # CONFIGURACAO: Quantidade de Sudokus
 # ==========================================
-NUM_SUDOKUS = 100000  # Numero total de sudokus para resolver
+NUM_SUDOKUS = 10000  # Numero total de sudokus para resolver
 
 SUDOKU_N = 9
 CELL_COUNT = 81
@@ -159,7 +159,7 @@ def resolver_sudoku(tabuleiro):
 def obter_linhas_sudoku():
     # O CSV deve estar na mesma pasta deste script.
     pasta_script = os.path.dirname(os.path.abspath(__file__))
-    csv_path = os.path.join(pasta_script, "sudoku.csv")
+    csv_path = os.path.join(pasta_script, "dados/sudoku.csv")
 
     print(f"[Rank 0] Lendo dados de {csv_path}...")
 

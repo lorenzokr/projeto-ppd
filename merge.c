@@ -56,7 +56,7 @@ int criar_vetor(int *v) {
 
     //printf("Criar_vetor\n");
 
-    FILE *arquivo = fopen("dados.csv", "r");
+    FILE *arquivo = fopen("dados/dados.csv", "r");
     if (arquivo == NULL) {
         printf("Erro ao abrir o arquivo.\n");
         return 1;

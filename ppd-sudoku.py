@@ -11,12 +11,18 @@ NUM_SUDOKUS = 1000  # Altere aqui o número desejado de sudokus para resolver
 
 
 def obter_linhas_sudoku():
-    zip_path = os.path.expanduser("~/Downloads/sudoku.zip")
+    zip_path = os.path.expanduser("~/Downloads/sudoku.zip")  # download cache
     extract_dir = os.path.expanduser("~/Downloads")
-    csv_path = os.path.join(extract_dir, "sudoku.csv")
+    csv_path = os.path.join(extract_dir, "dados", "sudoku.csv")
+    os.makedirs(os.path.dirname(csv_path), exist_ok=True)
 
     url = "https://www.kaggle.com/api/v1/datasets/download/bryanpark/sudoku"
     command = ["curl", "-L", "-o", zip_path, url]
+
+    # 0. Usa cópia local do projeto, se existir
+    local_csv = os.path.join(os.path.dirname(__file__), "dados", "sudoku.csv")
+    if os.path.exists(local_csv):
+        csv_path = local_csv
 
     # 1. Download via curl se o arquivo ainda não existir no disco
     if not os.path.exists(csv_path):

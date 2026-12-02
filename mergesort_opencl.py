@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """MergeSort paralelo com PyOpenCL.
 
-Entrada: dados.csv
+Entrada: dados/dados.csv (ou caminho passado por argumento)
 - um vetor por linha;
 - valores inteiros nao negativos separados por ponto e virgula (;).
 
@@ -16,8 +16,8 @@ from pathlib import Path
 import numpy as np
 import pyopencl as cl
 
-ARQUIVO_ENTRADA = "dados.csv"
-ARQUIVO_SAIDA = "dados_ordenados.csv"
+ARQUIVO_ENTRADA = sys.argv[1] if len(sys.argv) > 1 else "dados/dados.csv"
+ARQUIVO_SAIDA = sys.argv[2] if len(sys.argv) > 2 else "saidas/dados_ordenados.csv"
 
 
 KERNEL_MERGE = r"""
@@ -201,6 +201,7 @@ def merge_sort_opencl(vetor, contexto, fila, programa):
 
 
 def main():
+    Path(ARQUIVO_SAIDA).parent.mkdir(parents=True, exist_ok=True)
     caminho_entrada = Path(ARQUIVO_ENTRADA)
     if not caminho_entrada.is_file():
         print(f"Erro: arquivo '{ARQUIVO_ENTRADA}' nao encontrado.", file=sys.stderr)

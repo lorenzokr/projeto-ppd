@@ -79,7 +79,7 @@ void mergeSort(int *v, int *aux, int n) {
 }
 
 
-// Lê os dados do arquivo dados.csv
+// Lê os dados do arquivo CSV informado
 
 void liberar_vetores(Vetor *vetores, size_t quantidade) {
     if (vetores == NULL) {
@@ -171,7 +171,7 @@ int criar_vetores(const char *nome_arquivo,
                 errno == ERANGE ||
                 valor < 0 || valor > INT_MAX) {
                 fprintf(stderr,
-                        "Valor invalido no arquivo dados.csv.\n");
+                        "Valor invalido no arquivo %s.\n", nome_arquivo");
 
                 free(linha);
                 fclose(arquivo);
@@ -242,10 +242,10 @@ int criar_vetores(const char *nome_arquivo,
 }
 
 
-int main(void) {
+int main(int argc, char *argv[]) {
     Vetor *vetores = NULL;
     size_t quantidade = 0;
-    if (criar_vetores("dados.csv", &vetores, &quantidade) != 0) {
+    if (criar_vetores(argc > 1 ? argv[1] : "../dados/dados.csv", &vetores, &quantidade) != 0) {
         return 1;
     }
     for (size_t i = 0; i < quantidade; i++) {
