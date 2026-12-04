@@ -46,24 +46,25 @@ enum {
  * 4) cada valor uma vez em cada bloco.
  *
  * Os vetores sao reutilizados pela thread entre varios Sudokus.
+ * Tipos reduzidos (uint16_t) para caber melhor em cache no 25x25.
  */
 typedef struct {
-    int left[MAX_DLX_NODES];
-    int right[MAX_DLX_NODES];
-    int up[MAX_DLX_NODES];
-    int down[MAX_DLX_NODES];
-    int column[MAX_DLX_NODES];
-    int row_id[MAX_DLX_NODES];
-    int column_size[MAX_CONSTRAINTS + 1];
+    uint16_t left[MAX_DLX_NODES];
+    uint16_t right[MAX_DLX_NODES];
+    uint16_t up[MAX_DLX_NODES];
+    uint16_t down[MAX_DLX_NODES];
+    uint16_t column[MAX_DLX_NODES];
+    uint16_t row_id[MAX_DLX_NODES];
+    uint16_t column_size[MAX_CONSTRAINTS + 1];
 
-    int candidate_pos[MAX_CANDIDATE_ROWS];
+    uint16_t candidate_pos[MAX_CANDIDATE_ROWS];
     unsigned char candidate_value[MAX_CANDIDATE_ROWS];
-    int selected_rows[MAX_CELLS];
+    uint16_t selected_rows[MAX_CELLS];
 
-    int node_count;
-    int row_count;
-    int column_count;
-    int solution_depth;
+    uint16_t node_count;
+    uint16_t row_count;
+    uint16_t column_count;
+    uint16_t solution_depth;
 } Dlx;
 
 static int symbol_to_number(char symbol)
@@ -114,7 +115,7 @@ static int box_index(int row, int col)
 
 static void dlx_initialize(Dlx *dlx)
 {
-    dlx->column_count = 4 * CELL_COUNT;
+    dlx->column_count = (uint16_t)(4 * CELL_COUNT);
     dlx->node_count = dlx->column_count;
     dlx->row_count = 0;
     dlx->solution_depth = 0;
@@ -122,21 +123,22 @@ static void dlx_initialize(Dlx *dlx)
     dlx->left[0] = dlx->column_count;
     dlx->right[0] = (dlx->column_count > 0) ? 1 : 0;
 
-    for (int c = 1; c <= dlx->column_count; ++c) {
-        dlx->left[c] = c - 1;
-        dlx->right[c] = (c == dlx->column_count) ? 0 : c + 1;
-        dlx->up[c] = c;
-        dlx->down[c] = c;
-        dlx->column[c] = c;
+    for (int c = 1; c <= (int)dlx->column_count; ++c) {
+        dlx->left[c] = (uint16_t)(c - 1);
+        dlx->right[c] = (c == (int)dlx->column_count) ? 0 : (uint16_t)(c + 1);
+        dlx->up[c] = (uint16_t)c;
+        dlx->down[c] = (uint16_t)c;
+        dlx->column[c] = (uint16_t)c;
         dlx->column_size[c] = 0;
     }
 }
 
-/* Adiciona uma possibilidade (r,c,valor) como uma linha de quatro nos. */
-static int dlx_add_candidate(Dlx *dlx, int pos, int value)
+/* Adiciona uma possibilidade (r,c,valor) como uma linha de quatro nos.
+ * Retorna o indice do primeiro no da linha (ou 0 em caso de overflow). */
+static uint16_t dlx_add_candidate(Dlx *dlx, int pos, int value)
 {
     if (dlx->row_count >= MAX_CANDIDATE_ROWS ||
-        dlx->node_count + 4 >= MAX_DLX_NODES)
+        (int)dlx->node_count + 4 >= MAX_DLX_NODES)
         return 0;
 
     int row = pos / SUDOKU_N;
@@ -145,23 +147,23 @@ static int dlx_add_candidate(Dlx *dlx, int pos, int value)
     int n2 = CELL_COUNT;
     int value_index = value - 1;
 
-    int constraints[4] = {
-        pos + 1,
-        n2 + row * SUDOKU_N + value_index + 1,
-        2 * n2 + col * SUDOKU_N + value_index + 1,
-        3 * n2 + box * SUDOKU_N + value_index + 1
+    uint16_t constraints[4] = {
+        (uint16_t)(pos + 1),
+        (uint16_t)(n2 + row * SUDOKU_N + value_index + 1),
+        (uint16_t)(2 * n2 + col * SUDOKU_N + value_index + 1),
+        (uint16_t)(3 * n2 + box * SUDOKU_N + value_index + 1)
     };
 
-    int candidate_id = dlx->row_count++;
-    dlx->candidate_pos[candidate_id] = pos;
+    uint16_t candidate_id = dlx->row_count++;
+    dlx->candidate_pos[candidate_id] = (uint16_t)pos;
     dlx->candidate_value[candidate_id] = (unsigned char)value;
 
-    int first = -1;
-    int last = -1;
+    uint16_t first = 0;
+    uint16_t last = 0;
 
     for (int k = 0; k < 4; ++k) {
-        int c = constraints[k];
-        int node = ++dlx->node_count;
+        uint16_t c = constraints[k];
+        uint16_t node = ++dlx->node_count;
 
         dlx->column[node] = c;
         dlx->row_id[node] = candidate_id;
@@ -174,7 +176,7 @@ static int dlx_add_candidate(Dlx *dlx, int pos, int value)
         ++dlx->column_size[c];
 
         /* Mantem os quatro nos desta possibilidade em lista circular. */
-        if (first == -1) {
+        if (first == 0) {
             first = node;
             last = node;
             dlx->left[node] = node;
@@ -188,16 +190,16 @@ static int dlx_add_candidate(Dlx *dlx, int pos, int value)
         }
     }
 
-    return 1;
+    return first;
 }
 
-static void dlx_cover(Dlx *dlx, int c)
+static void dlx_cover(Dlx *dlx, uint16_t c)
 {
     dlx->right[dlx->left[c]] = dlx->right[c];
     dlx->left[dlx->right[c]] = dlx->left[c];
 
-    for (int i = dlx->down[c]; i != c; i = dlx->down[i]) {
-        for (int j = dlx->right[i]; j != i; j = dlx->right[j]) {
+    for (uint16_t i = dlx->down[c]; i != c; i = dlx->down[i]) {
+        for (uint16_t j = dlx->right[i]; j != i; j = dlx->right[j]) {
             dlx->down[dlx->up[j]] = dlx->down[j];
             dlx->up[dlx->down[j]] = dlx->up[j];
             --dlx->column_size[dlx->column[j]];
@@ -205,10 +207,10 @@ static void dlx_cover(Dlx *dlx, int c)
     }
 }
 
-static void dlx_uncover(Dlx *dlx, int c)
+static void dlx_uncover(Dlx *dlx, uint16_t c)
 {
-    for (int i = dlx->up[c]; i != c; i = dlx->up[i]) {
-        for (int j = dlx->left[i]; j != i; j = dlx->left[j]) {
+    for (uint16_t i = dlx->up[c]; i != c; i = dlx->up[i]) {
+        for (uint16_t j = dlx->left[i]; j != i; j = dlx->left[j]) {
             ++dlx->column_size[dlx->column[j]];
             dlx->down[dlx->up[j]] = j;
             dlx->up[dlx->down[j]] = j;
@@ -220,13 +222,13 @@ static void dlx_uncover(Dlx *dlx, int c)
 }
 
 /* Escolhe a restricao ainda aberta com menos possibilidades (heuristica MRV). */
-static int dlx_choose_column(const Dlx *dlx)
+static uint16_t dlx_choose_column(const Dlx *dlx)
 {
-    int best = -1;
-    int best_size = INT_MAX;
+    uint16_t best = 0;
+    uint16_t best_size = UINT16_MAX;
 
-    for (int c = dlx->right[0]; c != 0; c = dlx->right[c]) {
-        int size = dlx->column_size[c];
+    for (uint16_t c = dlx->right[0]; c != 0; c = dlx->right[c]) {
+        uint16_t size = dlx->column_size[c];
         if (size < best_size) {
             best = c;
             best_size = size;
@@ -238,34 +240,41 @@ static int dlx_choose_column(const Dlx *dlx)
     return best;
 }
 
-static int dlx_search(Dlx *dlx, int depth)
+/* Seleciona uma linha candidata.
+ * IMPORTANTE: assume que a coluna do proprio 'node' JA foi coberta pelo caller.
+ * Aqui cobrimos apenas as outras 3 colunas da linha. */
+static void dlx_select_row(Dlx *dlx, uint16_t node, uint16_t depth)
+{
+    dlx->selected_rows[depth] = dlx->row_id[node];
+    for (uint16_t j = dlx->right[node]; j != node; j = dlx->right[j])
+        dlx_cover(dlx, dlx->column[j]);
+}
+
+static int dlx_search(Dlx *dlx, uint16_t depth)
 {
     if (dlx->right[0] == 0) {
         dlx->solution_depth = depth;
         return 1;
     }
 
-    int c = dlx_choose_column(dlx);
-    if (c < 0 || dlx->column_size[c] == 0)
+    uint16_t c = dlx_choose_column(dlx);
+    if (c == 0 || dlx->column_size[c] == 0)
         return 0;
 
     dlx_cover(dlx, c);
 
-    for (int r = dlx->down[c]; r != c; r = dlx->down[r]) {
-        if (depth >= CELL_COUNT) {
+    for (uint16_t r = dlx->down[c]; r != c; r = dlx->down[r]) {
+        if (depth >= (uint16_t)CELL_COUNT) {
             dlx_uncover(dlx, c);
             return 0;
         }
 
-        dlx->selected_rows[depth] = dlx->row_id[r];
+        dlx_select_row(dlx, r, depth);
 
-        for (int j = dlx->right[r]; j != r; j = dlx->right[j])
-            dlx_cover(dlx, dlx->column[j]);
-
-        if (dlx_search(dlx, depth + 1))
+        if (dlx_search(dlx, (uint16_t)(depth + 1)))
             return 1;
 
-        for (int j = dlx->left[r]; j != r; j = dlx->left[j])
+        for (uint16_t j = dlx->left[r]; j != r; j = dlx->left[j])
             dlx_uncover(dlx, dlx->column[j]);
     }
 
@@ -273,15 +282,170 @@ static int dlx_search(Dlx *dlx, int depth)
     return 0;
 }
 
-/* Cria as possibilidades respeitando as pistas iniciais e executa Algorithm X. */
+/* Propaga singles (naked/hidden) nas mascaras.
+ * Reduz muito o trabalho do DLX no 25x25 ao fixar celulas deterministicas.
+ * Retorna 0 em contradicao (sem solucao), 1 caso contrario. */
+static int propagate_singles(unsigned char grid[MAX_CELLS],
+                             uint32_t row_mask[MAX_N],
+                             uint32_t col_mask[MAX_N],
+                             uint32_t box_mask[MAX_N])
+{
+    int changed = 1;
+    while (changed) {
+        changed = 0;
+
+        /* Naked singles. */
+        for (int pos = 0; pos < CELL_COUNT; ++pos) {
+            if (grid[pos] != 0)
+                continue;
+            int row = pos / SUDOKU_N;
+            int col = pos % SUDOKU_N;
+            int box = box_index(row, col);
+            uint32_t candidates = FULL_MASK & ~(row_mask[row] | col_mask[col] | box_mask[box]);
+            if (candidates == 0)
+                return 0;
+            if ((candidates & (candidates - 1u)) != 0)
+                continue;
+            int value = __builtin_ctz(candidates);
+            grid[pos] = (unsigned char)value;
+            uint32_t bit = 1u << value;
+            row_mask[row] |= bit;
+            col_mask[col] |= bit;
+            box_mask[box] |= bit;
+            changed = 1;
+        }
+
+        /* Hidden singles em linhas. */
+        for (int row = 0; row < SUDOKU_N; ++row) {
+            for (int value = 1; value <= SUDOKU_N; ++value) {
+                uint32_t bit = 1u << value;
+                if (row_mask[row] & bit)
+                    continue;
+                int found_pos = -1;
+                int count = 0;
+                for (int col = 0; col < SUDOKU_N; ++col) {
+                    int pos = row * SUDOKU_N + col;
+                    if (grid[pos] != 0)
+                        continue;
+                    int box = box_index(row, col);
+                    if ((col_mask[col] & bit) || (box_mask[box] & bit))
+                        continue;
+                    found_pos = pos;
+                    ++count;
+                    if (count > 1)
+                        break;
+                }
+                if (count == 0)
+                    return 0;
+                if (count == 1 && grid[found_pos] == 0) {
+                    int pos = found_pos;
+                    int col = pos % SUDOKU_N;
+                    int box = box_index(row, col);
+                    grid[pos] = (unsigned char)value;
+                    row_mask[row] |= bit;
+                    col_mask[col] |= bit;
+                    box_mask[box] |= bit;
+                    changed = 1;
+                }
+            }
+        }
+
+        /* Hidden singles em colunas. */
+        for (int col = 0; col < SUDOKU_N; ++col) {
+            for (int value = 1; value <= SUDOKU_N; ++value) {
+                uint32_t bit = 1u << value;
+                if (col_mask[col] & bit)
+                    continue;
+                int found_pos = -1;
+                int count = 0;
+                for (int row = 0; row < SUDOKU_N; ++row) {
+                    int pos = row * SUDOKU_N + col;
+                    if (grid[pos] != 0)
+                        continue;
+                    int box = box_index(row, col);
+                    if ((row_mask[row] & bit) || (box_mask[box] & bit))
+                        continue;
+                    found_pos = pos;
+                    ++count;
+                    if (count > 1)
+                        break;
+                }
+                if (count == 0)
+                    return 0;
+                if (count == 1 && grid[found_pos] == 0) {
+                    int pos = found_pos;
+                    int row = pos / SUDOKU_N;
+                    int box = box_index(row, col);
+                    grid[pos] = (unsigned char)value;
+                    row_mask[row] |= bit;
+                    col_mask[col] |= bit;
+                    box_mask[box] |= bit;
+                    changed = 1;
+                }
+            }
+        }
+
+        /* Hidden singles em blocos. */
+        for (int box = 0; box < SUDOKU_N; ++box) {
+            int brow = (box / BOX_SIZE) * BOX_SIZE;
+            int bcol = (box % BOX_SIZE) * BOX_SIZE;
+            for (int value = 1; value <= SUDOKU_N; ++value) {
+                uint32_t bit = 1u << value;
+                if (box_mask[box] & bit)
+                    continue;
+                int found_pos = -1;
+                int count = 0;
+                for (int dr = 0; dr < BOX_SIZE && count <= 1; ++dr) {
+                    for (int dc = 0; dc < BOX_SIZE; ++dc) {
+                        int row = brow + dr;
+                        int col = bcol + dc;
+                        int pos = row * SUDOKU_N + col;
+                        if (grid[pos] != 0)
+                            continue;
+                        if ((row_mask[row] & bit) || (col_mask[col] & bit))
+                            continue;
+                        found_pos = pos;
+                        ++count;
+                        if (count > 1)
+                            break;
+                    }
+                }
+                if (count == 0)
+                    return 0;
+                if (count == 1 && grid[found_pos] == 0) {
+                    int pos = found_pos;
+                    int row = pos / SUDOKU_N;
+                    int col = pos % SUDOKU_N;
+                    grid[pos] = (unsigned char)value;
+                    row_mask[row] |= bit;
+                    col_mask[col] |= bit;
+                    box_mask[box] |= bit;
+                    changed = 1;
+                }
+            }
+        }
+    }
+
+    return 1;
+}
+
+/* Cria as possibilidades respeitando as pistas iniciais e executa Algorithm X.
+ * Pistas (givens) e singles propagados sao pre-selecionados: suas linhas sao
+ * cobertas antes da busca, reduzindo a profundidade e o espaco explorado. */
 static void solve_one_puzzle(Puzzle *puzzle, Dlx *dlx)
 {
     uint32_t row_mask[MAX_N] = {0};
     uint32_t col_mask[MAX_N] = {0};
     uint32_t box_mask[MAX_N] = {0};
+    uint16_t given_node[MAX_CELLS];
+    unsigned char grid[MAX_CELLS];
+    int given_count = 0;
+
+    memcpy(grid, puzzle->input, (size_t)CELL_COUNT);
 
     for (int pos = 0; pos < CELL_COUNT; ++pos) {
-        int value = puzzle->input[pos];
+        given_node[pos] = 0;
+        int value = grid[pos];
         if (value == 0)
             continue;
         if (value < 1 || value > SUDOKU_N) {
@@ -305,6 +469,12 @@ static void solve_one_puzzle(Puzzle *puzzle, Dlx *dlx)
         box_mask[box] |= bit;
     }
 
+    /* Propaga singles antes de montar o DLX (grande ganho no 25x25). */
+    if (!propagate_singles(grid, row_mask, col_mask, box_mask)) {
+        puzzle->status = PUZZLE_UNSOLVABLE;
+        return;
+    }
+
     dlx_initialize(dlx);
 
     for (int pos = 0; pos < CELL_COUNT; ++pos) {
@@ -313,8 +483,8 @@ static void solve_one_puzzle(Puzzle *puzzle, Dlx *dlx)
         int box = box_index(row, col);
         uint32_t candidates;
 
-        if (puzzle->input[pos] != 0) {
-            candidates = 1u << puzzle->input[pos];
+        if (grid[pos] != 0) {
+            candidates = 1u << grid[pos];
         } else {
             uint32_t used = row_mask[row] | col_mask[col] | box_mask[box];
             candidates = FULL_MASK & ~used;
@@ -330,21 +500,45 @@ static void solve_one_puzzle(Puzzle *puzzle, Dlx *dlx)
             candidates &= candidates - 1u;
             int value = __builtin_ctz(bit);
 
-            if (!dlx_add_candidate(dlx, pos, value)) {
+            uint16_t node = dlx_add_candidate(dlx, pos, value);
+            if (node == 0) {
                 puzzle->status = PUZZLE_MEMORY_ERROR;
                 return;
             }
+            if (grid[pos] != 0)
+                given_node[pos] = node;
         }
     }
 
-    if (!dlx_search(dlx, 0)) {
+    /* Pre-seleciona pistas/singles propagados: cobre colunas antes da busca. */
+    for (int pos = 0; pos < CELL_COUNT; ++pos) {
+        uint16_t node = given_node[pos];
+        if (node == 0)
+            continue;
+        /* Se alguma coluna da pista ja foi coberta, o tabuleiro e inconsistente. */
+        if (dlx->column_size[dlx->column[node]] == 0) {
+            puzzle->status = PUZZLE_INVALID;
+            return;
+        }
+        for (uint16_t j = dlx->right[node]; j != node; j = dlx->right[j]) {
+            if (dlx->column_size[dlx->column[j]] == 0) {
+                puzzle->status = PUZZLE_INVALID;
+                return;
+            }
+        }
+        /* Cobre a coluna da celula (como dlx_search faz) e seleciona a linha. */
+        dlx_cover(dlx, dlx->column[node]);
+        dlx_select_row(dlx, node, (uint16_t)given_count++);
+    }
+
+    if (!dlx_search(dlx, (uint16_t)given_count)) {
         puzzle->status = PUZZLE_UNSOLVABLE;
         return;
     }
 
     memset(puzzle->solution, 0, (size_t)CELL_COUNT);
-    for (int i = 0; i < dlx->solution_depth; ++i) {
-        int candidate_id = dlx->selected_rows[i];
+    for (int i = 0; i < (int)dlx->solution_depth; ++i) {
+        uint16_t candidate_id = dlx->selected_rows[i];
         int pos = dlx->candidate_pos[candidate_id];
         puzzle->solution[pos] = dlx->candidate_value[candidate_id];
     }
