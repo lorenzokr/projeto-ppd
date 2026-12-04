@@ -43,3 +43,6 @@ ruti@10.30.0.1
 dados/
 saidas/
 scratch/
+
+# Binario local (16x16/25x25)
+16x16_25x25/sudoku_omp_dlx_16x16_25x25
